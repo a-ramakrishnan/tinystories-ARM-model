@@ -104,5 +104,6 @@ def load(run_dir, device="cpu", name="model.pt"):
     with open(os.path.join(run_dir, "config.json")) as f:
         cfg = DiffusionLMConfig(**json.load(f)["model"])
     model = build(cfg)
-    model.load_state_dict(torch.load(os.path.join(run_dir, name), map_location=device))
+    from infra.remote import fetch           # weights kept on Hugging Face come down on first use
+    model.load_state_dict(torch.load(fetch(os.path.join(run_dir, name)), map_location=device))
     return model.to(device).eval()

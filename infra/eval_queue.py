@@ -34,6 +34,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
     sys.path.insert(0, ROOT)
 
+from infra import remote  # noqa: E402
+
 STATE = "eval_queue.json"
 BENCH_ORDER = ["lambada", "arc_easy", "piqa", "winogrande", "hellaswag"]
 QUICK_LIMIT = 20                 # questions per benchmark with --quick
@@ -48,7 +50,7 @@ def resolve(target):
     """{kind: "ar" | "diffusion", name, dir, ...} for a model id or a diffusion run folder."""
     import registry
     for d in (target, os.path.join(ROOT, "diffusion_models", "runs", target)):
-        if os.path.isfile(os.path.join(d, "model.pt")) and os.path.isfile(os.path.join(d, "config.json")):
+        if remote.has(os.path.join(d, "model.pt")) and os.path.isfile(os.path.join(d, "config.json")):
             d = os.path.abspath(d)
             return {"kind": "diffusion", "name": os.path.basename(d), "dir": d}
     try:

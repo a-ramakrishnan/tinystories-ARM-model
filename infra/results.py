@@ -28,6 +28,10 @@ import sys
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+
+from infra import remote  # noqa: E402
 STORE = os.path.join(ROOT, "results", "results.jsonl")
 DOC = os.path.join(ROOT, "docs", "results.md")
 LIB = os.path.join(ROOT, "models")
@@ -208,7 +212,7 @@ def from_folder(folder):
     metrics = _json(os.path.join(folder, "metrics.json")) or {}
     if meta and meta.get("id"):
         model = meta["id"]
-    elif metrics.get("model_type") == "masked-diffusion" or os.path.exists(os.path.join(folder, "model.pt")):
+    elif metrics.get("model_type") == "masked-diffusion" or remote.has(os.path.join(folder, "model.pt")):
         model = "diffusion:" + os.path.basename(folder)
     else:
         model = None
@@ -234,7 +238,7 @@ def record_file(path, model=None, say=None):
     try:
         if model and not model.startswith("diffusion:") and os.path.basename(path) in ("quality.json", "metrics.json",
                                                                                         "benchmarks.json") \
-                and os.path.exists(os.path.join(os.path.dirname(path), "model.pt")):
+                and remote.has(os.path.join(os.path.dirname(path), "model.pt")):
             model = "diffusion:" + model
         info = describe(model, os.path.dirname(os.path.abspath(path))) if model else None
         n = add(from_file(path, model, info))

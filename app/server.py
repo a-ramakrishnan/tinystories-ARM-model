@@ -43,6 +43,7 @@ import benchmarks  # noqa: E402
 import textgen  # noqa: E402
 from diffusion_models import model as diffusion_model  # noqa: E402
 from diffusion_models.sample import diffusion_generate  # noqa: E402
+from infra import remote  # noqa: E402
 from sft import format_prompt  # noqa: E402
 from diffusion_models.tokens import MASK_ID as DIFFUSION_MASK_ID  # noqa: E402
 import registry  # noqa: E402
@@ -217,6 +218,7 @@ def selection_info():
 
 
 def _load_cached(weights, config_path):
+    remote.fetch(weights)                    # weights kept on Hugging Face come down on first use
     mtime = os.path.getmtime(weights)
     if not (S.inference_cache and S.inference_cache[0] == weights and S.inference_cache[1] == mtime):
         S.inference_cache = None  # free the old model before loading the next one
@@ -1084,7 +1086,8 @@ def _model_row(m):
                                   "datasets", "steps", "updates", "tokens", "best_val", "seconds", "trained_at", "chip",
                                   "platform", "bytes", "chat", "base_model", "tuning", "quantized", "quantized_from", "recipe")} | {"eval": m.get("eval"), "training": training_summary(m),
                                                            "benchmarks": benchmarks.load_results(m["id"]),
-                                                           "active": m["id"] == S.active_model}
+                                                           "active": m["id"] == S.active_model,
+                                                           "on_disk": remote.is_local(registry.paths_of(m["id"])[0])}
 
 
 @app.get("/api/models")
@@ -1552,7 +1555,7 @@ def diffusion_runs():
         return out
     for name in sorted(os.listdir(DIFFUSION_RUNS)):
         d = os.path.join(DIFFUSION_RUNS, name)
-        if not (os.path.exists(os.path.join(d, "model.pt")) and os.path.exists(os.path.join(d, "config.json"))):
+        if not (remote.has(os.path.join(d, "model.pt")) and os.path.exists(os.path.join(d, "config.json"))):
             continue
         m = _read_json(os.path.join(d, "metrics.json")) or {}
         q = _read_json(os.path.join(d, "quality.json"))
@@ -1574,8 +1577,9 @@ def diffusion_runs():
 def _diffusion_model(run):
     d = os.path.join(DIFFUSION_RUNS, os.path.basename(run))
     w = os.path.join(d, "model.pt")
-    if not os.path.exists(w):
+    if not remote.has(w):
         raise HTTPException(404, f"No diffusion run {run!r} in diffusion_models/runs/.")
+    remote.fetch(w)
     key = (w, os.path.getmtime(w))
     if key not in _diffusion_cache:
         _diffusion_cache.clear()

@@ -239,6 +239,9 @@ data/
 
 `data/` is git-ignored, so none of this is committed.
 
+To save space, `dataset/` and `train.bin` can be deleted: the Tokenize step downloads and tokenizes the dataset again
+when you train on it. Keep `validation.bin`, which the evaluation suite reads.
+
 ## The Lab and the Journey
 
 Two pages under **Explore** in the app's sidebar:
@@ -290,6 +293,27 @@ python3 registry.py scan        # add every model under data/ to the library
 python3 registry.py list        # show the library
 python3 -m quantization.checkpoint <model id> --bits 4   # save a round-to-nearest 4-bit copy in the library
 ```
+
+### Weights kept on Hugging Face
+
+To save disk space, a model's weights can live on Hugging Face only. The folder keeps its small files (settings,
+evaluations, plots), so the model is still listed everywhere, and a `remote.json` file names the Hub repository and
+the SHA-256 of each weight file in place of the file itself. The first time the app or a script loads the model,
+the weights download into the Hugging Face cache (`~/.cache/huggingface`), are checked against `remote.json` and
+are linked back into the folder. The Models step marks these models **on Hugging Face**. The first load takes as
+long as the download: about 470 MB for a 124M model.
+
+```bash
+python3 -m infra.remote status                       # each offloaded file: on disk, or only on Hugging Face
+python3 -m infra.remote offload <folder> <repo> [--prefix <path in repo>] [--dry-run]
+                                                     # check each big file against the Hub, then delete it here
+python3 -m infra.remote fetch <folder>               # download a folder's weights now
+python3 -m infra.remote free [<folder> ...]          # delete the downloaded weights again (every folder if none)
+```
+
+`offload` deletes a local file only when the Hub has a file with the same SHA-256. The public models come from their
+own repositories (`aramkris/fineweb-edu-124m-*`). The others come from the private archive
+`aramkris/tinystories-arm-archive`, which needs a Hugging Face token (`hf auth login`).
 
 ### Quantization: the Quantize page
 

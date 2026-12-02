@@ -126,7 +126,8 @@ def start_from_base(base_run, out, say=print):
     torch.save(st, os.path.join(out, STATE_FILE))
     meta = {"step": st["step"], "best_val": None, "continued_from": base_run, "base_best_val": st["base_best_val"]}
     json.dump(meta, open(os.path.join(out, STATE_META), "w"), indent=1)
-    shutil.copy(os.path.join(base_run, "best_model_params.pt"), os.path.join(out, "base_model_params.pt"))
+    from infra.remote import fetch
+    shutil.copy(fetch(os.path.join(base_run, "best_model_params.pt")), os.path.join(out, "base_model_params.pt"))
     return st
 
 
